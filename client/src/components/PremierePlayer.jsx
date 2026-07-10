@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createScore } from "../lib/score.js";
+import { swell } from "../lib/sounds.js";
 import { fmtDate } from "../lib/vibes.js";
 
 const TITLE_HOLD = 3200;
@@ -8,12 +9,13 @@ const CROSSFADE = 1700;
 
 /**
  * The theater. Title card → crossfading Ken Burns slides (or real motion
- * clips when the manifest has them) → scrolling credits, with an original
- * score. This is the moment the whole product builds toward.
+ * clips) → scrolling credits. Letterbox bars, light-leak transitions,
+ * living grain, and a rim that breathes with the score.
  */
 export default function PremierePlayer({ film }) {
   const [phase, setPhase] = useState("idle"); // idle | title | slides | credits
-  const [layers, setLayers] = useState([]);   // {key, slide, on}
+  const [layers, setLayers] = useState([]);
+  const [leakKey, setLeakKey] = useState(0);
   const [pct, setPct] = useState(0);
   const [muted, setMuted] = useState(false);
 
@@ -21,11 +23,31 @@ export default function PremierePlayer({ film }) {
   const keyRef = useRef(0);
   const score = useRef(null);
   const audioRef = useRef(null);
+  const voRef = useRef(null);
+  const rimRef = useRef(null);
+  const rafRef = useRef(0);
 
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
 
-  useEffect(() => () => { clearTimers(); score.current?.stop(false); }, []);
+  useEffect(() => () => {
+    clearTimers();
+    cancelAnimationFrame(rafRef.current);
+    score.current?.stop(false);
+  }, []);
+
+  /* audio-reactive rim */
+  useEffect(() => {
+    if (phase === "idle") return;
+    let t = 0;
+    const breathe = () => {
+      const level = score.current?.getLevel?.() || (Math.sin((t += 0.03)) * 0.5 + 0.5) * 0.4;
+      if (rimRef.current) rimRef.current.style.opacity = (0.25 + level * 0.65).toFixed(3);
+      rafRef.current = requestAnimationFrame(breathe);
+    };
+    rafRef.current = requestAnimationFrame(breathe);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [phase]);
 
   function startAudio() {
     if (muted) return;
@@ -36,14 +58,20 @@ export default function PremierePlayer({ film }) {
       score.current = score.current || createScore();
       score.current.start();
     }
+    if (film.voiceover && voRef.current) {
+      voRef.current.currentTime = 0;
+      later(() => voRef.current.play().catch(() => {}), 800);
+    }
   }
   function stopAudio(fade) {
     audioRef.current?.pause();
+    voRef.current?.pause();
     score.current?.stop(fade);
   }
 
   function showSlide(slide) {
     const key = ++keyRef.current;
+    setLeakKey(key);
     setLayers((prev) => [...prev.map((l) => ({ ...l, on: false })), { key, slide, on: false }]);
     requestAnimationFrame(() =>
       requestAnimationFrame(() =>
@@ -59,6 +87,7 @@ export default function PremierePlayer({ film }) {
     setPct(0);
     setPhase("title");
     startAudio();
+    swell();
 
     const slides = film.slides.slice(0, 18);
     const total = TITLE_HOLD + slides.length * PER_SLIDE + 16500;
@@ -84,12 +113,17 @@ export default function PremierePlayer({ film }) {
     setMuted(next);
     if (score.current) score.current.setMuted(next);
     if (audioRef.current) audioRef.current.muted = next;
+    if (voRef.current) voRef.current.muted = next;
     if (!next && phase !== "idle" && phase !== "credits") startAudio();
   }
 
   return (
     <>
-      <div className="theater">
+      <div className={`theater ${phase !== "idle" ? "playing" : ""}`}>
+        <div className="bar bar-top" /><div className="bar bar-bottom" />
+        <div className="tgrain" aria-hidden="true" />
+        <div className="rim" ref={rimRef} aria-hidden="true" />
+
         <div className={`titlecard ${phase === "title" || phase === "idle" ? "on" : ""}`}>
           <span className="caption">AfterGlow presents</span>
           <h2 className="grad-text">{film.title}</h2>
@@ -106,6 +140,8 @@ export default function PremierePlayer({ film }) {
             <div className="veil" />
           </div>
         ))}
+
+        {phase === "slides" && <div className="leak" key={leakKey} aria-hidden="true" />}
 
         <div className={`credits ${phase === "credits" ? "on" : ""}`}>
           {phase === "credits" && (
@@ -127,6 +163,7 @@ export default function PremierePlayer({ film }) {
         )}
 
         {film.soundtrack && <audio ref={audioRef} src={film.soundtrack} preload="auto" />}
+        {film.voiceover && <audio ref={voRef} src={film.voiceover} preload="auto" />}
       </div>
 
       <div className="premiere-meta">

@@ -1,12 +1,10 @@
-/** The cinematic backdrop: drifting aurora blobs + film grain. */
-export default function AuroraBackground() {
+import AuroraShader from "./AuroraShader.jsx";
+
+/** The cinematic stage: living shader gradient + film grain. */
+export default function AuroraBackground({ colors }) {
   return (
     <>
-      <div id="bg" aria-hidden="true">
-        <div className="blob b1" />
-        <div className="blob b2" />
-        <div className="blob b3" />
-      </div>
+      <AuroraShader colors={colors} />
       <div className="grain" aria-hidden="true" />
     </>
   );

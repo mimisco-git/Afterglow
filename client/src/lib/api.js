@@ -1,4 +1,4 @@
-/** Thin typed-ish client for the AfterGlow API. */
+/** Thin client for the AfterGlow API. */
 async function json(res) {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
@@ -14,9 +14,7 @@ export const api = {
     }).then(json),
 
   getEvent: (code) => fetch(`/api/events/${code}`).then(json),
-
   getFilm: (code) => fetch(`/api/events/${code}/film`).then(json),
-
   getGallery: () => fetch("/api/gallery").then(json),
 
   uploadPhotos: (code, who, blobs) => {
@@ -26,12 +24,18 @@ export const api = {
     return fetch(`/api/events/${code}/media`, { method: "POST", body: fd }).then(json);
   },
 
+  heart: (code, mediaId) =>
+    fetch(`/api/events/${code}/media/${mediaId}/heart`, { method: "POST" }).then(json),
+
   startRender: (code, hostToken) =>
     fetch(`/api/events/${code}/render`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ hostToken }),
     }).then(json),
+
+  exportFilm: (code, aspect = "16x9") =>
+    fetch(`/api/events/${code}/export?aspect=${aspect}`, { method: "POST" }).then(json),
 };
 
 /** Subscribe to an event's live channel. Returns an unsubscribe fn. */
@@ -44,3 +48,7 @@ export function streamEvent(code, handlers) {
 }
 
 export const hostTokenKey = (code) => `ag_host_${code}`;
+
+export function whatsappShare(text, url) {
+  return `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
+}

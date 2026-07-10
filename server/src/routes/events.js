@@ -3,6 +3,8 @@ import { customAlphabet } from "nanoid";
 import { events, media } from "../store.js";
 import { subscribe } from "../realtime.js";
 import { runPipeline } from "../services/pipeline.js";
+import { exportFilm, ffmpegAvailable } from "../services/exporter.js";
+import { planFor } from "../services/billing.js";
 
 const code6 = customAlphabet("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 6);
 const token = customAlphabet("abcdefghijklmnopqrstuvwxyz0123456789", 24);
@@ -54,6 +56,22 @@ eventsRouter.post("/:code/render", (req, res) => {
 
   runPipeline(event.code); // fire and forget; progress streams over SSE
   res.status(202).json({ ok: true });
+});
+
+/** Host-grade MP4 export: 16:9 or 9:16. Requires ffmpeg on the server. */
+eventsRouter.post("/:code/export", async (req, res) => {
+  const event = events.byCode(req.params.code.toUpperCase());
+  if (!event) return res.status(404).json({ error: "Unknown event." });
+  if (!ffmpegAvailable())
+    return res.status(501).json({
+      error: "MP4 export needs ffmpeg on the server (apt install ffmpeg). The in-browser download works everywhere meanwhile.",
+    });
+  try {
+    const { url } = await exportFilm(event.code, req.query.aspect === "9x16" ? "9x16" : "16x9");
+    res.json({ url });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
 });
 
 /** The finished film manifest. */

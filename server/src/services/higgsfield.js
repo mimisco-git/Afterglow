@@ -67,3 +67,22 @@ export async function scoreTrack(vibePrompt, seconds = 75) {
   });
   return out.url;
 }
+
+/** Generate a warm spoken opening line for the film. */
+export async function voiceover(text) {
+  const out = await call("/audio/speech", {
+    text,
+    voice: "warm_narrator",
+  });
+  return out.url;
+}
+
+/**
+ * Safety check before a photo reaches the public wall.
+ * Mock mode allows everything (local demo); production must moderate.
+ */
+export async function moderateImage(imageUrl) {
+  if (!KEY) return { ok: true, mock: true };
+  const out = await call("/images/moderate", { image_url: imageUrl });
+  return { ok: !out.flagged };
+}

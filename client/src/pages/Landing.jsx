@@ -5,6 +5,18 @@ import { VIBES, DEMO_NAMES, vibeGradient } from "../lib/vibes.js";
 import { demoPhoto } from "../lib/demoPhoto.js";
 import { api } from "../lib/api.js";
 
+function HeroFilm() {
+  const [gone, setGone] = useState(false);
+  if (gone) return null;
+  return (
+    <div className="hero-film" aria-hidden="true">
+      {/* Generate hero.mp4 with Higgsfield — see client/public/HERO_FILM_README.txt */}
+      <video src="/hero.mp4" autoPlay muted loop playsInline onError={() => setGone(true)} />
+      <div className="hero-film-veil" />
+    </div>
+  );
+}
+
 export default function Landing() {
   const nav = useNavigate();
   const [wall, setWall] = useState([]);
@@ -25,6 +37,7 @@ export default function Landing() {
 
   return (
     <section className="view hero center">
+      <HeroFilm />
       <div className="wrap center">
         <Reveal as="span" className="eyebrow">The event memory film app</Reveal>
         <Reveal delay={110}><h1 className="display" style={{ marginTop: 18 }}>Every guest.<br /><span className="grad-text">One film.</span></h1></Reveal>

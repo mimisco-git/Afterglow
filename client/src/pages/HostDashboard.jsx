@@ -8,6 +8,7 @@ import { useEventStream } from "../hooks/useEventStream.js";
 import { useToast } from "../hooks/useToast.jsx";
 import { VIBES, DEMO_NAMES, fmtDate } from "../lib/vibes.js";
 import { demoPhotoBlob } from "../lib/demoPhoto.js";
+import { useEventTheme } from "../hooks/useEventTheme.js";
 
 export default function HostDashboard() {
   const { code } = useParams();
@@ -19,6 +20,7 @@ export default function HostDashboard() {
   const [simming, setSimming] = useState(false);
   const simRef = useRef(null);
   const hostToken = localStorage.getItem(hostTokenKey(code));
+  const { style } = useEventTheme(media);
 
   useEffect(() => {
     api.getEvent(code)
@@ -32,6 +34,8 @@ export default function HostDashboard() {
 
   useEventStream(code, {
     media: (m) => setMedia((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m])),
+    media_removed: ({ id }) => setMedia((prev) => prev.filter((m) => m.id !== id)),
+    heart: ({ id, hearts }) => setMedia((prev) => prev.map((m) => (m.id === id ? { ...m, hearts } : m))),
     status: ({ status }) => {
       setEvent((e) => (e ? { ...e, status } : e));
       if (status === "rendering") nav(`/render/${code}`);
@@ -72,7 +76,7 @@ export default function HostDashboard() {
   if (!event) return <section className="panel-page"><p className="caption">Setting the stage…</p></section>;
 
   return (
-    <section className="dash wrap">
+    <section className="dash wrap" style={style}>
       <div className="dash-head">
         <div>
           <Reveal as="span" className="eyebrow">Host dashboard</Reveal>
@@ -81,7 +85,8 @@ export default function HostDashboard() {
             {fmtDate(event.date)} · Hosted by {event.host} · {VIBES[event.vibe]?.name}
           </p></Reveal>
         </div>
-        <Reveal delay={220}>
+        <Reveal delay={220} style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link className="btn btn-glass small" to={`/party/${code}`}>▣ Party mode</Link>
           {event.status === "premiered"
             ? <Link className="btn btn-primary small" to={`/f/${code}`}>Watch the film ⌘</Link>
             : <Link className="btn btn-glass small" to={`/e/${code}`}>Open guest view ↗</Link>}
@@ -113,6 +118,9 @@ export default function HostDashboard() {
             <button className="btn btn-glass" onClick={toggleSim}>
               {simming ? "◼  Stop simulation" : "✦  Simulate guests"}
             </button>
+            {media.length >= 8 && event.status === "live" && (
+              <Link className="btn btn-glass" to={`/t/${code}`}>✂ Share a teaser</Link>
+            )}
             {hostToken ? (
               <button className="btn btn-primary" onClick={createFilm} disabled={media.length < 4 || event.status !== "live"}>
                 Create the film ⌘

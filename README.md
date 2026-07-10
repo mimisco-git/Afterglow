@@ -32,6 +32,16 @@ Built for the Higgsfield Supercomputer Apps contest.
 | AI | Higgsfield adapter (`server/src/services/higgsfield.js`) | Grade, motion, dream shots, soundtrack. Mock mode without a key |
 | Audio | WebAudio original ambient score | Zero licensing risk; replaced by a Higgsfield track when present |
 
+## The premium layer
+
+- **Party Mode** (`/party/:code`): fullscreen live view for the venue's projector; new photos land huge with the guest's name
+- **Guest hearts**: guests love moments on the wall; the most-loved photo closes the film
+- **Mid-event teaser** (`/t/:code`): a 15-second taste of the film, shareable on WhatsApp while the night is still going
+- **Downloads**: instant in-browser film recording, plus server-side 1080p MP4 in 16:9 and 9:16 (ffmpeg)
+- **AI voiceover** hook in the pipeline, **content moderation** gate on uploads, and a **plans/billing** scaffold (Stripe + Paystack ready)
+- **8K visual layer**: WebGL shader aurora that leans toward the cursor, per-event ambient theming extracted from the guests' own photos, scroll-driven reveals, letterboxed premiere with light-leak transitions, living grain, an audio-reactive rim, magnetic CTAs, cursor glow, original UI sounds, and PWA install polish
+- **Hero film slot**: drop a Higgsfield-generated loop at `client/public/hero.mp4` and the landing plays it behind glass automatically
+
 ## Quick start
 
 ```bash

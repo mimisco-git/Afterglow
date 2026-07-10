@@ -117,9 +117,17 @@ export async function runPipeline(code) {
     await sleep(1100);
     done += STAGES[5].weight;
 
-    // 7. assemble manifest
+    // 7. assemble manifest (+ voiceover opening line)
     progress(STAGES[6]);
     const credits = [...new Set(picked.map((m) => m.who))];
+    let voiceover = null;
+    try {
+      voiceover = await hf.voiceover(
+        `${event.name}. Filmed by ${credits.length} people who were there.`
+      );
+    } catch (e) {
+      if (!(e instanceof hf.MockMode)) console.error("voiceover:", e.message);
+    }
     const film = {
       title: event.name,
       date: event.date,
@@ -127,6 +135,7 @@ export async function runPipeline(code) {
       slides,
       dreamShots,
       soundtrack, // null → client plays its original WebAudio ambient score
+      voiceover,
       credits,
       generatedAt: Date.now(),
     };

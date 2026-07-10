@@ -1,12 +1,13 @@
 /**
- * Original ambient premiere score, synthesized live in WebAudio.
- * A warm open chord with slow detune shimmer through a lowpass.
- * Zero licensing risk; replaced by a Higgsfield-generated soundtrack
- * when the film manifest carries one.
+ * Original ambient premiere score, synthesized live in WebAudio, with an
+ * analyser tap so the theater's rim glow can breathe with the music.
+ * Replaced by a Higgsfield-generated soundtrack when the manifest has one.
  */
 export function createScore() {
   let AC = null;
   let nodes = null;
+  let analyser = null;
+  let levelBuf = null;
   let muted = false;
 
   function start() {
@@ -18,7 +19,12 @@ export function createScore() {
 
       const master = AC.createGain();
       master.gain.value = 0;
-      master.connect(AC.destination);
+      analyser = AC.createAnalyser();
+      analyser.fftSize = 256;
+      levelBuf = new Uint8Array(analyser.frequencyBinCount);
+      master.connect(analyser);
+      analyser.connect(AC.destination);
+
       const lp = AC.createBiquadFilter();
       lp.type = "lowpass"; lp.frequency.value = 900;
       lp.connect(master);
@@ -57,9 +63,19 @@ export function createScore() {
     nodes = null;
   }
 
+  /** 0..1 loudness for audio-reactive visuals. */
+  function getLevel() {
+    if (!analyser || !levelBuf || !nodes) return 0;
+    analyser.getByteFrequencyData(levelBuf);
+    let sum = 0;
+    for (let i = 0; i < levelBuf.length; i++) sum += levelBuf[i];
+    return Math.min(1, (sum / levelBuf.length / 255) * 2.2);
+  }
+
   return {
     start,
     stop,
+    getLevel,
     setMuted(m) { muted = m; if (m) stop(false); else start(); },
     get muted() { return muted; },
   };
